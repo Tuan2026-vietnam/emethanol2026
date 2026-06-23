@@ -1,0 +1,1368 @@
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.cluster.hierarchy import linkage, leaves_list
+from scipy.spatial.distance import squareform
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+file_path = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+data = pd.read_excel(file_path)
+
+corr = data.corr()
+
+# ==========================================================
+# HIERARCHICAL CLUSTERING (for better structure)
+# ==========================================================
+distance_matrix = 1 - np.abs(corr)
+linkage_matrix = linkage(squareform(distance_matrix), method='average')
+ordered_indices = leaves_list(linkage_matrix)
+
+corr = corr.iloc[ordered_indices, ordered_indices]
+
+# Mask upper triangle
+mask = np.triu(np.ones_like(corr, dtype=bool))
+
+# ==========================================================
+# PLOT
+# ==========================================================
+plt.figure(figsize=(11, 11))
+plt.gcf().patch.set_facecolor('white')
+
+ax = sns.heatmap(
+    corr,
+    mask=mask,
+    cmap="viridis",
+    vmin=-1,
+    vmax=1,
+    square=True,
+    linewidths=0.5,
+    linecolor='white',
+    annot=True,
+    fmt=".2f",
+    annot_kws={"size":8},
+    cbar_kws={"shrink": 0.8}
+)
+
+# Make it circular
+circle = plt.Circle((corr.shape[0]/2, corr.shape[0]/2),
+                    corr.shape[0]/2,
+                    transform=ax.transData,
+                    fill=False)
+
+ax.set_clip_path(circle)
+
+plt.title("Circular Clustered Correlation Heatmap",
+          fontsize=16,
+          fontweight='bold',
+          pad=20)
+
+plt.xticks(rotation=45, ha='right', fontsize=10)
+plt.yticks(rotation=0, fontsize=10)
+
+plt.tight_layout()
+
+# ==========================================================
+# SAVE
+# ==========================================================
+downloads_path = os.path.join(os.path.expanduser("~"), "Downloads")
+save_path = os.path.join(downloads_path, "Circular_Correlation_Heatmap_Clustered.svg")
+
+plt.savefig(save_path, format="svg", dpi=600, bbox_inches='tight')
+plt.close()
+
+print("Figure saved at:", save_path)
+# 
+Innovative Correlation Heatmap with Layered Styling
+# Make sure required libraries are installed:
+# pip install pandas seaborn matplotlib numpy openpyxl
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+# -------------------------------
+# Load Data
+# -------------------------------
+file_path = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+df = pd.read_excel(file_path)
+
+# Keep only numeric columns
+df_numeric = df.select_dtypes(include=[np.number])
+
+# Compute correlation matrix
+corr = df_numeric.corr()
+
+# Mask upper triangle for cleaner design
+mask = np.triu(np.ones_like(corr, dtype=bool))
+
+# -------------------------------
+# Custom Modern Colormap
+# -------------------------------
+colors = ["#0f2027", "#203a43", "#2c5364", "#f1f1f1", "#ff6a00", "#ee0979"]
+custom_cmap = LinearSegmentedColormap.from_list("modern_gradient", colors, N=256)
+
+# -------------------------------
+# Plot
+# -------------------------------
+plt.figure(figsize=(14, 12))
+
+heatmap = sns.heatmap(
+    corr,
+    mask=mask,
+    cmap=custom_cmap,
+    annot=True,
+    fmt=".2f",
+    linewidths=1.5,
+    linecolor="white",
+    square=True,
+    cbar_kws={
+        "shrink": 0.8,
+        "aspect": 30,
+        "label": "Pearson Correlation Coefficient"
+    },
+    annot_kws={"size": 16, "weight": "bold"}
+)
+
+# -------------------------------
+# Aesthetic Enhancements
+# -------------------------------
+plt.title(
+    "Feature Correlation Matrix",
+    fontsize=20,
+    weight="bold",
+    pad=20
+)
+
+plt.xticks(rotation=45, ha="right", fontsize=14)
+plt.yticks(rotation=0, fontsize=14)
+
+# Add subtle grid background
+plt.gca().set_facecolor("#f8f9fa")
+
+# Tight layout for publication-quality output
+plt.tight_layout()
+
+# Save high-resolution image
+plt.savefig("correlation_heatmap_modern.png", dpi=600, bbox_inches="tight")
+
+plt.show()
+#
+==========================================================
+# COMPLETE ML PIPELINE WITH FULL PLOTTING + EXPLAINABILITY
+# ==========================================================
+
+import numpy as np
+import pandas as pd
+import os
+import matplotlib.pyplot as plt
+import shap
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import ExtraTreesRegressor, HistGradientBoostingRegressor
+from catboost import CatBoostRegressor
+from sklearn.multioutput import MultiOutputRegressor
+
+from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.inspection import permutation_importance
+
+# ==========================================================
+# PATHS
+# ==========================================================
+DATA_PATH = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+
+# ==========================================================
+# GLOBAL STYLE
+# ==========================================================
+plt.rcParams.update({
+    "font.size": 18,
+    "axes.labelcolor": "black",
+    "axes.edgecolor": "black",
+    "xtick.color": "black",
+    "ytick.color": "black"
+})
+
+# ==========================================================
+# NEON COLOR PALETTE
+# ==========================================================
+NEON_COLORS = [
+    "#39FF14", "#FF073A", "#00FFFF", "#FF00FF",
+    "#FFD300", "#FF5F1F", "#00FFEF", "#FF1493",
+    "#7DF9FF", "#B026FF", "#FF3131", "#00FF7F"
+]
+
+plot_counter = 1
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+df = pd.read_excel(DATA_PATH)
+
+X = df.iloc[:, :8]
+Y = df.iloc[:, 8:]
+
+# ==========================================================
+# METRICS
+# ==========================================================
+def calculate_metrics(y_true, y_pred):
+    r2 = r2_score(y_true, y_pred)
+    rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+    mape = np.mean(np.abs((y_true - y_pred) / y_true)) * 100
+    return r2, rmse, mape
+
+# ==========================================================
+# TRAIN TEST SPLIT
+# ==========================================================
+X_train, X_test, Y_train, Y_test = train_test_split(
+    X, Y, test_size=0.2, random_state=42
+)
+
+# ==========================================================
+# MODELS
+# ==========================================================
+models = {
+    "HistGradientBoosting": MultiOutputRegressor(
+        HistGradientBoostingRegressor(
+            max_iter=500,
+            learning_rate=0.05,
+            random_state=42
+        )
+    ),
+    "ExtraTrees": MultiOutputRegressor(
+        ExtraTreesRegressor(
+            n_estimators=500,
+            random_state=42
+        )
+    ),
+    "CatBoost": MultiOutputRegressor(
+        CatBoostRegressor(
+            iterations=500,
+            depth=6,
+            learning_rate=0.05,
+            verbose=False,
+            random_state=42
+        )
+    )
+}
+
+# ==========================================================
+# PLOTTING FUNCTIONS
+# ==========================================================
+
+def save_plot(name):
+    global plot_counter
+    filename = f"{plot_counter:03d}_{name}.svg"
+    plt.savefig(os.path.join(SAVE_PATH, filename),
+                format="svg", dpi=600)
+    plot_counter += 1
+    plt.close()
+
+
+def scatter_plot(y_true_tr, y_pred_tr, y_true_te, y_pred_te,
+                 model_name, target_name):
+
+    r2_tr, rmse_tr, _ = calculate_metrics(y_true_tr, y_pred_tr)
+    r2_te, rmse_te, _ = calculate_metrics(y_true_te, y_pred_te)
+
+    plt.figure(figsize=(8,8))
+
+    plt.scatter(y_true_tr, y_pred_tr,
+                s=180, c="#FF00FF",
+                edgecolors='#39FF14', linewidths=2,
+                alpha=0.95, label="Train")
+
+    plt.scatter(y_true_te, y_pred_te,
+                s=180, c="#00FFFF",
+                edgecolors='#FF073A', linewidths=2,
+                alpha=0.95, label="Test")
+
+    min_val = min(np.min(y_true_tr), np.min(y_true_te))
+    max_val = max(np.max(y_true_tr), np.max(y_true_te))
+    x_line = np.linspace(min_val, max_val, 200)
+
+    plt.plot(x_line, x_line, color="#FFD300", linewidth=3)
+    plt.plot(x_line, 1.10*x_line, linestyle="--",
+             color="#FF5F1F", linewidth=2)
+    plt.plot(x_line, 0.90*x_line, linestyle="--",
+             color="#00FFEF", linewidth=2)
+
+    plt.xlabel(f"Actual {target_name}", fontweight='bold')
+    plt.ylabel(f"Predicted {target_name}", fontweight='bold')
+    plt.title(f"{model_name} - {target_name}", fontweight='bold')
+    plt.legend()
+
+    plt.text(0.05, 0.95,
+             f"Train R²={r2_tr:.3f}\nTrain RMSE={rmse_tr:.3f}\n"
+             f"Test R²={r2_te:.3f}\nTest RMSE={rmse_te:.3f}",
+             transform=plt.gca().transAxes,
+             verticalalignment='top',
+             bbox=dict(facecolor='white', edgecolor='black'))
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_Scatter")
+
+
+def residual_plot(y_true, y_pred, model_name, target_name):
+
+    residuals = y_true - y_pred
+
+    plt.figure(figsize=(8,6))
+
+    counts, bins, patches = plt.hist(residuals,
+                                      bins=30,
+                                      edgecolor='black')
+
+    # Apply neon colors per bin safely
+    for i, patch in enumerate(patches):
+        patch.set_facecolor(NEON_COLORS[i % len(NEON_COLORS)])
+
+    plt.axvline(0, linestyle='--',
+                linewidth=3, color="#FF00FF")
+
+    plt.xlabel("Residuals", fontweight='bold')
+    plt.ylabel("Frequency", fontweight='bold')
+    plt.title(f"{model_name} - {target_name} Residuals",
+              fontweight='bold')
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_Residuals")
+
+
+
+def feature_importance_plot(model, model_name, target_name):
+
+    if hasattr(model.estimators_[0], "feature_importances_"):
+        importances = model.estimators_[0].feature_importances_
+        sorted_idx = np.argsort(importances)
+
+        plt.figure(figsize=(8,6))
+        colors = [NEON_COLORS[i % len(NEON_COLORS)]
+                  for i in range(len(sorted_idx))]
+        plt.barh(X.columns[sorted_idx],
+                 importances[sorted_idx],
+                 color=colors)
+
+        plt.xlabel("Importance", fontweight='bold')
+        plt.title(f"{model_name} - {target_name} Feature Importance",
+                  fontweight='bold')
+
+        plt.tight_layout()
+        save_plot(f"{model_name}_{target_name}_FeatureImportance")
+
+
+def permutation_importance_plot(model, X_test, y_test,
+                                model_name, target_name):
+
+    result = permutation_importance(
+        model.estimators_[0],
+        X_test,
+        y_test,
+        n_repeats=10,
+        random_state=42
+    )
+
+    sorted_idx = result.importances_mean.argsort()
+
+    plt.figure(figsize=(8,6))
+    colors = [NEON_COLORS[i % len(NEON_COLORS)]
+              for i in range(len(sorted_idx))]
+
+    plt.barh(X.columns[sorted_idx],
+             result.importances_mean[sorted_idx],
+             color=colors)
+
+    plt.xlabel("Permutation Importance", fontweight='bold')
+    plt.title(f"{model_name} - {target_name} Permutation Importance",
+              fontweight='bold')
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_PermutationImportance")
+
+
+def shap_plots(model, X_train, model_name, target_name, target_index):
+
+    estimator = model.estimators_[target_index]
+
+    explainer = shap.Explainer(estimator, X_train)
+    shap_values = explainer(X_train)
+
+    plt.figure()
+    shap.summary_plot(shap_values, X_train, show=False)
+    save_plot(f"{model_name}_{target_name}_SHAP_Summary")
+
+    plt.figure()
+    shap.plots.bar(shap_values, show=False)
+    save_plot(f"{model_name}_{target_name}_SHAP_Bar")
+
+
+# ==========================================================
+# TRAINING + FULL OUTPUT GENERATION
+# ==========================================================
+
+metrics_results = []
+
+for name, model in models.items():
+
+    model.fit(X_train, Y_train)
+
+    Y_pred_train = model.predict(X_train)
+    Y_pred_test  = model.predict(X_test)
+
+    for i, target in enumerate(Y.columns):
+
+        y_tr = Y_train.iloc[:, i]
+        y_te = Y_test.iloc[:, i]
+
+        r2_tr, rmse_tr, mape_tr = calculate_metrics(y_tr, Y_pred_train[:, i])
+        r2_te, rmse_te, mape_te = calculate_metrics(y_te, Y_pred_test[:, i])
+
+        metrics_results.append([
+            name, target,
+            r2_tr, rmse_tr, mape_tr,
+            r2_te, rmse_te, mape_te
+        ])
+
+        scatter_plot(y_tr, Y_pred_train[:, i],
+                     y_te, Y_pred_test[:, i],
+                     name, target)
+
+        residual_plot(y_te, Y_pred_test[:, i],
+                      name, target)
+
+        feature_importance_plot(model, name, target)
+
+        permutation_importance_plot(model,
+                                    X_test,
+                                    y_te,
+                                    name, target)
+
+        shap_plots(model, X_train,
+           name, target, i)
+
+
+# ==========================================================
+# SAVE METRICS
+# ==========================================================
+metrics_df = pd.DataFrame(metrics_results, columns=[
+    "Model", "Target",
+    "R2_Train", "RMSE_Train", "MAPE_Train",
+    "R2_Test", "RMSE_Test", "MAPE_Test"
+])
+
+metrics_df.to_csv(os.path.join(SAVE_PATH,
+                               "ML_Model_Metrics.csv"),
+                  index=False)
+
+print("All models trained. All plots and metrics saved successfully.")
+
+
+==========================================================
+# OPTIMIZED PDP (MAX 6 PLOTS)
+# ExtraTrees | Top 3 Features | Neon Style
+# ==========================================================
+
+import os
+import re
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.multioutput import MultiOutputRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.inspection import PartialDependenceDisplay
+
+# ==========================================================
+# PATHS
+# ==========================================================
+DATA_PATH = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+
+# ==========================================================
+# NEON COLORS
+# ==========================================================
+NEON_DARK = ["#39FF14", "#FF073A", "#00FFFF"]
+
+# ==========================================================
+# SAFE FILENAME
+# ==========================================================
+def safe_filename(name):
+    name = re.sub(r'[\\/*?:"<>|]', "_", name)
+    return name.replace(" ", "_").strip()
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+df = pd.read_excel(DATA_PATH)
+
+X = df.iloc[:, :8].astype(float)   # Important fix
+Y = df.iloc[:, 8:]
+
+# ==========================================================
+# TRAIN TEST SPLIT
+# ==========================================================
+X_train, X_test, Y_train, Y_test = train_test_split(
+    X, Y, test_size=0.2, random_state=42
+)
+
+# ==========================================================
+# MODEL
+# ==========================================================
+model = MultiOutputRegressor(
+    ExtraTreesRegressor(
+        n_estimators=500,
+        random_state=42
+    )
+)
+
+model.fit(X_train, Y_train)
+
+# ==========================================================
+# SELECT PRIMARY OUTPUT (First Output)
+# ==========================================================
+primary_output_index = 0
+primary_target = Y.columns[primary_output_index]
+estimator = model.estimators_[primary_output_index]
+
+# ==========================================================
+# SELECT TOP 3 IMPORTANT FEATURES
+# ==========================================================
+importances = estimator.feature_importances_
+top_idx = np.argsort(importances)[::-1][:3]
+top_features = X.columns[top_idx]
+
+# ==========================================================
+# PLOT COUNTER
+# ==========================================================
+plot_counter = 1
+
+def save_plot(name):
+    global plot_counter
+    filename = f"{plot_counter:03d}_{safe_filename(name)}.svg"
+    plt.savefig(os.path.join(SAVE_PATH, filename),
+                format="svg",
+                dpi=600,
+                bbox_inches="tight")
+    plt.close()
+    plot_counter += 1
+
+# ==========================================================
+# 1D PDP (Top 3 Features)
+# ==========================================================
+for i, feature in enumerate(top_features):
+
+    fig, ax = plt.subplots(figsize=(8,6))
+
+    PartialDependenceDisplay.from_estimator(
+        estimator,
+        X_train,
+        [feature],
+        ax=ax,
+        grid_resolution=40   # reduced for speed
+    )
+
+    for line in ax.get_lines():
+        line.set_color(NEON_DARK[i])
+        line.set_linewidth(3)
+
+    ax.set_facecolor("black")
+    fig.patch.set_facecolor("black")
+
+    ax.tick_params(colors='white')
+    ax.title.set_color("white")
+    ax.xaxis.label.set_color("white")
+    ax.yaxis.label.set_color("white")
+
+    ax.set_title(f"ExtraTrees - {primary_target}\n1D PDP: {feature}",
+                 fontweight='bold')
+
+    save_plot(f"ExtraTrees_{primary_target}_PDP1D_{feature}")
+
+# ==========================================================
+# 2D PDP (Interactions Among Top 3)
+# ==========================================================
+pairs = [
+    (top_features[0], top_features[1]),
+    (top_features[0], top_features[2]),
+    (top_features[1], top_features[2])
+]
+
+for pair in pairs:
+
+    fig, ax = plt.subplots(figsize=(8,6))
+
+    PartialDependenceDisplay.from_estimator(
+        estimator,
+        X_train,
+        [pair],
+        ax=ax,
+        grid_resolution=30   # reduced for speed
+    )
+
+    for im in ax.get_images():
+        im.set_cmap("plasma")
+
+    ax.set_facecolor("black")
+    fig.patch.set_facecolor("black")
+
+    ax.tick_params(colors='white')
+    ax.title.set_color("white")
+    ax.xaxis.label.set_color("white")
+    ax.yaxis.label.set_color("white")
+
+    ax.set_title(f"ExtraTrees - {primary_target}\n2D PDP: {pair[0]} vs {pair[1]}",
+                 fontweight='bold')
+
+    save_plot(f"ExtraTrees_{primary_target}_PDP2D_{pair[0]}_{pair[1]}")
+
+print("6 optimized PDP plots saved successfully in Downloads folder.")
+
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.inspection import PartialDependenceDisplay
+from sklearn.preprocessing import StandardScaler
+
+# ===============================
+# SAVE DIRECTORY
+# ===============================
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+os.makedirs(SAVE_PATH, exist_ok=True)
+
+# ===============================
+# ENSURE X IS DATAFRAME
+# ===============================
+if isinstance(X, np.ndarray):
+    X = pd.DataFrame(X, columns=[f"Feature_{i}" for i in range(X.shape[1])])
+
+# ===============================
+# ENSURE y IS DATAFRAME
+# ===============================
+if isinstance(y, np.ndarray):
+    if y.ndim == 1:
+        y = pd.DataFrame(y, columns=["Output"])
+    else:
+        y = pd.DataFrame(
+            y,
+            columns=[f"Output_{i+1}" for i in range(y.shape[1])]
+        )
+
+# ===============================
+# SCALE FEATURES
+# ===============================
+scaler = StandardScaler()
+X_scaled = pd.DataFrame(
+    scaler.fit_transform(X),
+    columns=X.columns
+)
+
+# ===============================
+# LOOP THROUGH EACH OUTPUT
+# ===============================
+for target in y.columns:
+
+    print(f"Processing: {target}")
+
+    model = ExtraTreesRegressor(
+        n_estimators=250,
+        random_state=42,
+        n_jobs=-1
+    )
+
+    model.fit(X_scaled, y[target])
+
+    # Select top 2 important features
+    importances = pd.Series(
+        model.feature_importances_,
+        index=X.columns
+    ).sort_values(ascending=False)
+
+    top_features = importances.index[:2]
+
+    # ======================================
+    # 1️⃣ ONE-WAY PDP
+    # ======================================
+    fig1, ax1 = plt.subplots(figsize=(8, 6), dpi=300)
+
+    PartialDependenceDisplay.from_estimator(
+        model,
+        X_scaled,
+        [top_features[0]],
+        grid_resolution=35,
+        ax=ax1
+    )
+
+    ax1.set_title(
+        f"Partial Dependence: {target}",
+        fontsize=14,
+        weight="bold"
+    )
+
+    ax1.set_xlabel(top_features[0], fontsize=12)
+    ax1.set_ylabel(f"Predicted {target}", fontsize=12)
+
+    fig1.tight_layout()
+    fig1.savefig(
+        os.path.join(SAVE_PATH, f"PDP1D_{target}.svg"),
+        format="svg",
+        bbox_inches="tight"
+    )
+    plt.close(fig1)
+
+    # ======================================
+    # 2️⃣ TWO-WAY PDP
+    # ======================================
+    fig2, ax2 = plt.subplots(figsize=(8, 6), dpi=300)
+
+    PartialDependenceDisplay.from_estimator(
+        model,
+        X_scaled,
+        [(top_features[0], top_features[1])],
+        grid_resolution=25,
+        ax=ax2
+    )
+
+    ax2.set_title(
+        f"2D Partial Dependence: {target}",
+        fontsize=14,
+        weight="bold"
+    )
+
+    fig2.tight_layout()
+    fig2.savefig(
+        os.path.join(SAVE_PATH, f"PDP2D_{target}.svg"),
+        format="svg",
+        bbox_inches="tight"
+    )
+    plt.close(fig2)
+
+print("All PDP plots saved successfully.")
+
+
+
+==========================================================
+# FULL SHAP WORKFLOW WITH DATA IMPORT
+# ExtraTrees + 3 Outputs
+# ==========================================================
+
+import os
+import numpy as np
+import pandas as pd
+import shap
+import matplotlib.pyplot as plt
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.preprocessing import StandardScaler
+
+# ==========================================================
+# FILE PATHS
+# ==========================================================
+DATA_PATH = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+os.makedirs(SAVE_PATH, exist_ok=True)
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+df = pd.read_excel(DATA_PATH)
+
+# Assumption:
+# First 8 columns = input features
+# Last 3 columns = outputs
+X = df.iloc[:, :8]
+y = df.iloc[:, 8:]
+
+print("Data loaded successfully.")
+print("Input shape:", X.shape)
+print("Output shape:", y.shape)
+
+# ==========================================================
+# SCALE FEATURES (optional but improves interpretability)
+# ==========================================================
+scaler = StandardScaler()
+X_scaled = pd.DataFrame(
+    scaler.fit_transform(X),
+    columns=X.columns
+)
+
+# ==========================================================
+# LOOP THROUGH EACH OUTPUT
+# ==========================================================
+for target in y.columns:
+
+    print(f"Processing SHAP for: {target}")
+
+    model = ExtraTreesRegressor(
+        n_estimators=300,
+        random_state=42,
+        n_jobs=-1
+    )
+
+    model.fit(X_scaled, y[target])
+
+    # ======================================================
+    # SHAP EXPLAINER
+    # ======================================================
+    explainer = shap.TreeExplainer(model)
+    shap_values = explainer.shap_values(X_scaled)
+
+    # ======================================================
+    # 1️⃣ SHAP SUMMARY (Beeswarm)
+    # ======================================================
+    plt.figure(figsize=(8,6), dpi=300)
+    shap.summary_plot(
+        shap_values,
+        X_scaled,
+        show=False
+    )
+    plt.title(f"SHAP Summary Plot - {target}", fontsize=14, weight='bold')
+    plt.tight_layout()
+    plt.savefig(
+        os.path.join(SAVE_PATH, f"SHAP_Summary_{target}.svg"),
+        format="svg",
+        bbox_inches="tight"
+    )
+    plt.close()
+
+    # ======================================================
+    # 2️⃣ SHAP BAR IMPORTANCE
+    # ======================================================
+    plt.figure(figsize=(8,6), dpi=300)
+    shap.summary_plot(
+        shap_values,
+        X_scaled,
+        plot_type="bar",
+        show=False
+    )
+    plt.title(f"SHAP Feature Importance - {target}", fontsize=14, weight='bold')
+    plt.tight_layout()
+    plt.savefig(
+        os.path.join(SAVE_PATH, f"SHAP_Bar_{target}.svg"),
+        format="svg",
+        bbox_inches="tight"
+    )
+    plt.close()
+
+    # ======================================================
+    # 3️⃣ SHAP DEPENDENCE (Top Feature Automatically)
+    # ======================================================
+    mean_abs_shap = np.abs(shap_values).mean(axis=0)
+    top_feature = X_scaled.columns[np.argmax(mean_abs_shap)]
+
+    plt.figure(figsize=(8,6), dpi=300)
+    shap.dependence_plot(
+        top_feature,
+        shap_values,
+        X_scaled,
+        show=False
+    )
+    plt.title(f"SHAP Dependence Plot - {target}", fontsize=14, weight='bold')
+    plt.tight_layout()
+    plt.savefig(
+        os.path.join(SAVE_PATH, f"SHAP_Dependence_{target}.svg"),
+        format="svg",
+        bbox_inches="tight"
+    )
+    plt.close()
+
+print("All SHAP plots generated and saved successfully.")
+
+
+import os
+import pandas as pd
+import numpy as np
+
+# ==========================================
+# FILE PATHS
+# ==========================================
+data_path = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+save_path = r"C:\Users\pshar\Downloads\descriptive_statistics.csv"
+
+# ==========================================
+# LOAD DATA
+# ==========================================
+df = pd.read_excel(data_path)
+
+# Keep only numeric columns
+df_numeric = df.select_dtypes(include=[np.number])
+
+# ==========================================
+# DESCRIPTIVE STATISTICS
+# ==========================================
+desc = df_numeric.describe().T
+
+# Add skewness and kurtosis
+desc["Skewness"] = df_numeric.skew()
+desc["Kurtosis"] = df_numeric.kurt()
+
+# Reorder columns for clarity
+desc = desc[
+    ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "Skewness", "Kurtosis"]
+]
+
+# ==========================================
+# SAVE TO CSV
+# ==========================================
+desc.to_csv(save_path)
+
+print("Descriptive statistics successfully saved to Downloads folder.")
+
+
+
+
+# ==========================================================
+# EXTRA TREES ML PIPELINE (DE NOVO DATASET)
+# SAME STYLE | SAVE TO DOWNLOADS | ONLY EXTRA TREES
+# ==========================================================
+
+import numpy as np
+import pandas as pd
+import os
+import matplotlib.pyplot as plt
+import shap
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.multioutput import MultiOutputRegressor
+from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.inspection import permutation_importance
+
+# ==========================================================
+# PATHS
+# ==========================================================
+DATA_PATH = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+
+# ==========================================================
+# GLOBAL STYLE (UNCHANGED)
+# ==========================================================
+plt.rcParams.update({
+    "font.size": 18,
+    "axes.labelcolor": "black",
+    "axes.edgecolor": "black",
+    "xtick.color": "black",
+    "ytick.color": "black"
+})
+
+# ==========================================================
+# NEON COLOR PALETTE (UNCHANGED)
+# ==========================================================
+NEON_COLORS = [
+    "#39FF14", "#FF073A", "#00FFFF", "#FF00FF",
+    "#FFD300", "#FF5F1F", "#00FFEF", "#FF1493",
+    "#7DF9FF", "#B026FF", "#FF3131", "#00FF7F"
+]
+
+plot_counter = 1
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+df = pd.read_excel(DATA_PATH)
+
+X = df.iloc[:, :8]
+Y = df.iloc[:, 8:]
+
+# ==========================================================
+# METRICS
+# ==========================================================
+def calculate_metrics(y_true, y_pred):
+    r2 = r2_score(y_true, y_pred)
+    rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+    mape = np.mean(np.abs((y_true - y_pred) / y_true)) * 100
+    return r2, rmse, mape
+
+# ==========================================================
+# TRAIN TEST SPLIT
+# ==========================================================
+X_train, X_test, Y_train, Y_test = train_test_split(
+    X, Y, test_size=0.2, random_state=42
+)
+
+# ==========================================================
+# MODEL (EXTRA TREES ONLY)
+# ==========================================================
+model = MultiOutputRegressor(
+    ExtraTreesRegressor(
+        n_estimators=500,
+        random_state=42
+    )
+)
+
+# ==========================================================
+# PLOTTING FUNCTIONS
+# ==========================================================
+def save_plot(name):
+    global plot_counter
+    filename = f"{plot_counter:03d}_{name}.svg"
+    plt.savefig(os.path.join(SAVE_PATH, filename),
+                format="svg", dpi=600)
+    plot_counter += 1
+    plt.close()
+
+
+def scatter_plot(y_true_tr, y_pred_tr, y_true_te, y_pred_te,
+                 model_name, target_name):
+
+    r2_tr, rmse_tr, _ = calculate_metrics(y_true_tr, y_pred_tr)
+    r2_te, rmse_te, _ = calculate_metrics(y_true_te, y_pred_te)
+
+    plt.figure(figsize=(8,8))
+
+    # Bright RED and BLUE markers (as requested)
+    plt.scatter(y_true_tr, y_pred_tr,
+                s=180, c="#FF0000",
+                edgecolors='black', linewidths=2,
+                alpha=0.95, label="Train")
+
+    plt.scatter(y_true_te, y_pred_te,
+                s=180, c="#0000FF",
+                edgecolors='black', linewidths=2,
+                alpha=0.95, label="Test")
+
+    min_val = min(np.min(y_true_tr), np.min(y_true_te))
+    max_val = max(np.max(y_true_tr), np.max(y_true_te))
+    x_line = np.linspace(min_val, max_val, 200)
+
+    plt.plot(x_line, x_line, color="#FFD300", linewidth=3)
+    plt.plot(x_line, 1.10*x_line, linestyle="--",
+             color="#FF5F1F", linewidth=2)
+    plt.plot(x_line, 0.90*x_line, linestyle="--",
+             color="#00FFEF", linewidth=2)
+
+    plt.xlabel(f"Actual {target_name}", fontweight='bold')
+    plt.ylabel(f"Predicted {target_name}", fontweight='bold')
+    plt.title(f"{model_name} - {target_name}", fontweight='bold')
+    plt.legend()
+
+    plt.text(0.05, 0.95,
+             f"Train R²={r2_tr:.3f}\nTrain RMSE={rmse_tr:.3f}\n"
+             f"Test R²={r2_te:.3f}\nTest RMSE={rmse_te:.3f}",
+             transform=plt.gca().transAxes,
+             verticalalignment='top',
+             bbox=dict(facecolor='white', edgecolor='black'))
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_Scatter")
+
+
+def residual_plot(y_true, y_pred, model_name, target_name):
+
+    residuals = y_true - y_pred
+
+    plt.figure(figsize=(8,6))
+
+    counts, bins, patches = plt.hist(residuals,
+                                      bins=30,
+                                      edgecolor='black')
+
+    for i, patch in enumerate(patches):
+        patch.set_facecolor(NEON_COLORS[i % len(NEON_COLORS)])
+
+    plt.axvline(0, linestyle='--',
+                linewidth=3, color="#FF00FF")
+
+    plt.xlabel("Residuals", fontweight='bold')
+    plt.ylabel("Frequency", fontweight='bold')
+    plt.title(f"{model_name} - {target_name} Residuals",
+              fontweight='bold')
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_Residuals")
+
+
+def feature_importance_plot(model, model_name, target_name, target_index):
+
+    estimator = model.estimators_[target_index]
+
+    importances = estimator.feature_importances_
+    sorted_idx = np.argsort(importances)
+
+    plt.figure(figsize=(8,6))
+    colors = [NEON_COLORS[i % len(NEON_COLORS)]
+              for i in range(len(sorted_idx))]
+
+    plt.barh(X.columns[sorted_idx],
+             importances[sorted_idx],
+             color=colors)
+
+    plt.xlabel("Importance", fontweight='bold')
+    plt.title(f"{model_name} - {target_name} Feature Importance",
+              fontweight='bold')
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_FeatureImportance")
+
+
+def permutation_importance_plot(model, X_test, y_test,
+                                model_name, target_name, target_index):
+
+    estimator = model.estimators_[target_index]
+
+    result = permutation_importance(
+        estimator,
+        X_test,
+        y_test,
+        n_repeats=10,
+        random_state=42
+    )
+
+    sorted_idx = result.importances_mean.argsort()
+
+    plt.figure(figsize=(8,6))
+    colors = [NEON_COLORS[i % len(NEON_COLORS)]
+              for i in range(len(sorted_idx))]
+
+    plt.barh(X.columns[sorted_idx],
+             result.importances_mean[sorted_idx],
+             color=colors)
+
+    plt.xlabel("Permutation Importance", fontweight='bold')
+    plt.title(f"{model_name} - {target_name} Permutation Importance",
+              fontweight='bold')
+
+    plt.tight_layout()
+    save_plot(f"{model_name}_{target_name}_PermutationImportance")
+
+
+def shap_plots(model, X_train, model_name, target_name, target_index):
+
+    estimator = model.estimators_[target_index]
+
+    explainer = shap.Explainer(estimator, X_train)
+    shap_values = explainer(X_train)
+
+    plt.figure()
+    shap.summary_plot(shap_values, X_train, show=False)
+    save_plot(f"{model_name}_{target_name}_SHAP_Summary")
+
+    plt.figure()
+    shap.plots.bar(shap_values, show=False)
+    save_plot(f"{model_name}_{target_name}_SHAP_Bar")
+
+
+# ==========================================================
+# TRAIN MODEL
+# ==========================================================
+model.fit(X_train, Y_train)
+
+Y_pred_train = model.predict(X_train)
+Y_pred_test  = model.predict(X_test)
+
+metrics_results = []
+
+for i, target in enumerate(Y.columns):
+
+    y_tr = Y_train.iloc[:, i]
+    y_te = Y_test.iloc[:, i]
+
+    r2_tr, rmse_tr, mape_tr = calculate_metrics(y_tr, Y_pred_train[:, i])
+    r2_te, rmse_te, mape_te = calculate_metrics(y_te, Y_pred_test[:, i])
+
+    metrics_results.append([
+        "ExtraTrees", target,
+        r2_tr, rmse_tr, mape_tr,
+        r2_te, rmse_te, mape_te
+    ])
+
+    scatter_plot(y_tr, Y_pred_train[:, i],
+                 y_te, Y_pred_test[:, i],
+                 "ExtraTrees", target)
+
+    residual_plot(y_te, Y_pred_test[:, i],
+                  "ExtraTrees", target)
+
+    feature_importance_plot(model, "ExtraTrees", target, i)
+
+    permutation_importance_plot(model,
+                                X_test,
+                                y_te,
+                                "ExtraTrees", target, i)
+
+    shap_plots(model, X_train,
+               "ExtraTrees", target, i)
+
+# ==========================================================
+# SAVE METRICS
+# ==========================================================
+metrics_df = pd.DataFrame(metrics_results, columns=[
+    "Model", "Target",
+    "R2_Train", "RMSE_Train", "MAPE_Train",
+    "R2_Test", "RMSE_Test", "MAPE_Test"
+])
+
+metrics_df.to_csv(os.path.join(SAVE_PATH,
+                               "ExtraTrees_Metrics.csv"),
+                  index=False)
+
+print("ExtraTrees model trained. All plots and metrics saved successfully.")
+
+
+
+
+
+
+
+==========================================================
+# MONTE CARLO UNCERTAINTY ANALYSIS
+# 8 CONTROL FACTORS | 3 RESPONSES | EXTRA TREES MODEL
+# TWO ATTRACTIVE PLOTS PER OUTPUT WITH BIG BLACK FONTS
+# ==========================================================
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.multioutput import MultiOutputRegressor
+from sklearn.model_selection import train_test_split
+
+# ==========================================================
+# PATHS
+# ==========================================================
+DATA_PATH = r"C:\Users\pshar\OneDrive\Desktop\data1.xlsx"
+SAVE_PATH = r"C:\Users\pshar\Downloads"
+
+# ==========================================================
+# GLOBAL STYLE (BIG BLACK FONTS)
+# ==========================================================
+plt.rcParams.update({
+    "font.size": 20,
+    "font.weight": "bold",
+    "axes.labelweight": "bold",
+    "axes.titleweight": "bold",
+    "axes.labelcolor": "black",
+    "xtick.color": "black",
+    "ytick.color": "black"
+})
+
+# ==========================================================
+# LOAD DATA
+# ==========================================================
+df = pd.read_excel(DATA_PATH)
+
+X = df.iloc[:, :8]
+Y = df.iloc[:, 8:]
+
+# ==========================================================
+# TRAIN MODEL (EXTRA TREES)
+# ==========================================================
+X_train, X_test, Y_train, Y_test = train_test_split(
+    X, Y, test_size=0.2, random_state=42
+)
+
+model = MultiOutputRegressor(
+    ExtraTreesRegressor(n_estimators=500, random_state=42)
+)
+
+model.fit(X_train, Y_train)
+
+# ==========================================================
+# MONTE CARLO SETTINGS
+# ==========================================================
+N_MC = 5000  # number of simulations
+
+# Use mean and std of each control factor
+means = X.mean().values
+stds = X.std().values
+
+# Generate Monte Carlo samples (Normal distribution)
+np.random.seed(42)
+X_mc = np.random.normal(loc=means, scale=stds, size=(N_MC, X.shape[1]))
+
+# Predict outputs
+Y_mc = model.predict(X_mc)
+
+# ==========================================================
+# FUNCTION TO SAVE PLOTS
+# ==========================================================
+plot_counter = 1
+
+def save_plot(name):
+    global plot_counter
+    filename = f"MC_{plot_counter:02d}_{name}.svg"
+    plt.savefig(os.path.join(SAVE_PATH, filename),
+                format="svg", dpi=600)
+    plot_counter += 1
+    plt.close()
+
+# ==========================================================
+# MONTE CARLO ANALYSIS + PLOTTING
+# ==========================================================
+for i, target in enumerate(Y.columns):
+
+    y_sim = Y_mc[:, i]
+
+    mean_val = np.mean(y_sim)
+    std_val = np.std(y_sim)
+    p5 = np.percentile(y_sim, 5)
+    p95 = np.percentile(y_sim, 95)
+    cov = (std_val / mean_val) * 100
+
+    # ------------------------------------------------------
+    # PLOT 1: DISTRIBUTION HISTOGRAM
+    # ------------------------------------------------------
+    plt.figure(figsize=(9,7))
+    counts, bins, patches = plt.hist(
+        y_sim, bins=40, edgecolor="black"
+    )
+
+    for patch in patches:
+        patch.set_facecolor("#00BFFF")
+
+    plt.axvline(mean_val, color="red", linewidth=3)
+    plt.axvline(p5, color="green", linestyle="--", linewidth=3)
+    plt.axvline(p95, color="green", linestyle="--", linewidth=3)
+
+    plt.xlabel(f"{target} Value")
+    plt.ylabel("Frequency")
+    plt.title(f"Monte Carlo Distribution - {target}")
+
+    plt.text(0.05, 0.95,
+             f"Mean = {mean_val:.3f}\n"
+             f"Std Dev = {std_val:.3f}\n"
+             f"CoV = {cov:.2f}%\n"
+             f"5th % = {p5:.3f}\n"
+             f"95th % = {p95:.3f}",
+             transform=plt.gca().transAxes,
+             verticalalignment='top',
+             bbox=dict(facecolor='white', edgecolor='black'))
+
+    plt.tight_layout()
+    save_plot(f"{target}_Distribution")
+
+    # ------------------------------------------------------
+    # PLOT 2: CUMULATIVE DISTRIBUTION (CDF)
+    # ------------------------------------------------------
+    sorted_vals = np.sort(y_sim)
+    cumulative = np.linspace(0, 1, len(sorted_vals))
+
+    plt.figure(figsize=(9,7))
+    plt.plot(sorted_vals, cumulative, linewidth=3)
+
+    plt.xlabel(f"{target} Value")
+    plt.ylabel("Cumulative Probability")
+    plt.title(f"Monte Carlo CDF - {target}")
+
+    plt.axvline(p5, linestyle="--", linewidth=3)
+    plt.axvline(p95, linestyle="--", linewidth=3)
+
+    plt.text(0.05, 0.95,
+             f"Uncertainty Band (5–95%)\n"
+             f"Width = {(p95 - p5):.3f}",
+             transform=plt.gca().transAxes,
+             verticalalignment='top',
+             bbox=dict(facecolor='white', edgecolor='black'))
+
+    plt.tight_layout()
+    save_plot(f"{target}_CDF")
+
+print("Monte Carlo uncertainty analysis completed. All plots saved.")
